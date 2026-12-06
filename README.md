@@ -4,7 +4,13 @@
 
 Exploratory analysis of a **synthetic dataset containing 15,000 student records and 18 columns**. This project investigates how study time, digital habits, sleep, and other lifestyle factors relate to final exam scores. It includes a Jupyter notebook and an interactive Plotly Dash dashboard.
 
-> **Scope:** Exploratory data analysis and visualization, **not** a trained machine-learning prediction model. Correlations are descriptive and do not establish causal effects.
+> **Scope:** Exploratory data analysis, visualization, and demonstration machine-learning models. The mental-health-status classifier predicts labels in the supplied **synthetic** dataset; it is not a clinical screening or diagnostic tool. Correlations are descriptive and do not establish causal effects.
+
+## Mental health label classifier
+
+The notebook trains an Extra Trees classifier to predict the dataset's `mental_health_status` label (`Poor`, `Average`, or `Good`). On a stratified 20% holdout, it achieved **44.9% accuracy**, **44.7% balanced accuracy**, and **44.4% macro-F1**. The majority-class baseline had **45.3% accuracy** and **20.8% macro-F1**. This modest result is not reliable for decisions about individuals. `final_exam_score` is among the model inputs, so it is an end-of-period demonstration rather than a pre-exam forecast.
+
+The notebook uses a stratified split and cross-validation to select the model, then saves it as `mental_health_classifier.joblib`. The FastAPI web app exposes this saved model at `/api/predict/mental-health` and includes the estimate in its predictor form. Its output should not be interpreted as a person's real mental-health status.
 
 ## At a glance
 
@@ -18,6 +24,8 @@ Exploratory analysis of a **synthetic dataset containing 15,000 student records 
 | File | Purpose |
 | --- | --- |
 | [`student_digital_life_analysis.ipynb`](student_digital_life_analysis.ipynb) | Exploratory analysis notebook and visualizations |
+| [`mental_health_classifier.joblib`](mental_health_classifier.joblib) | Demonstration classifier for the synthetic mental health status labels |
+| [`app.py`](app.py) and [`templates/index.html`](templates/index.html) | FastAPI service and web UI for score and synthetic mental-health-label estimates |
 | [`dashboard.py`](dashboard.py) | Interactive Plotly Dash dashboard |
 | [`student_digital_life.csv`](student_digital_life.csv) | Synthetic data supplied with the project |
 | [`requirements.txt`](requirements.txt) | Python dependencies |
@@ -58,6 +66,14 @@ CSV_PATH=/path/to/your.csv python dashboard.py
 
 **No editing of a personal `/Users/.../Desktop` path is required.**
 
+### Run the FastAPI predictor
+
+```bash
+python app.py
+```
+
+Open **http://127.0.0.1:8000/** for the web UI or **http://127.0.0.1:8000/docs** for the API docs. The mental-health-label estimate uses the supplied synthetic dataset model and is not a screening or diagnostic result.
+
 ## Analysis approach
 
 1. Inspect the structure and completeness of the student dataset.
@@ -84,4 +100,4 @@ The dataset is credited to **neurocipher**, [Digital Distraction vs Academic Per
 
 ## Project status
 
-This is a portfolio project focused on **EDA, interpretation, and interactive communication**. Future ML training/evaluation work, if added, should be documented separately with a reproducible train/test split and model metrics.
+This is a portfolio project focused on **EDA, interpretation, interactive communication, and demonstration ML**. Model metrics are documented with a reproducible train/test split; the synthetic data and weak holdout performance limit real-world conclusions.

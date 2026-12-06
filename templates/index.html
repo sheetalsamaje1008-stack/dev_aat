@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Digital Life — EDA & AI Predictor</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121933;
+      --border: #232e58;
+      --text: #e6ecff;
+      --muted: #9aa8d6;
+      --accent: #5b8cff;
+      --accent2: #22d3ee;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #162044, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; }
+    header p { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), #4361ee);
+      color: #fff; border-color: transparent;
+    }
+    .section { display: none; }
+    .section.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; }
+    .grid-charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 18px; }
+    @media (max-width: 960px) { .grid-2, .grid-charts { grid-template-columns: 1fr; } }
+    .card {
+      background: rgba(18, 25, 51, 0.9); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .card h2 { font-size: 1.05rem; margin-bottom: 14px; color: #fff; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 16px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label {
+      display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px;
+    }
+    .field label span { color: var(--accent2); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    select, input[type="number"] {
+      width: 100%; background: #0c1226; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 0.88rem;
+    }
+    .predict-btn {
+      width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #081020; font-weight: 700; font-size: 0.98rem; cursor: pointer;
+    }
+    .predict-btn:hover { opacity: 0.92; }
+    .result-box { text-align: center; padding: 22px 14px; }
+    .score-big {
+      font-size: 3.4rem; font-weight: 800; line-height: 1.1;
+      background: linear-gradient(135deg, #fff, var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .badges { display: flex; justify-content: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .badge {
+      padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 700;
+      border: 1px solid var(--border); background: #0d142c;
+    }
+    .badge.pass { color: var(--good); border-color: rgba(34, 197, 94, 0.4); }
+    .badge.risk { color: var(--bad); border-color: rgba(239, 68, 68, 0.4); }
+    .tips { text-align: left; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 14px; }
+    .tips h3 { font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; }
+    .tips li { margin-left: 18px; margin-bottom: 6px; font-size: 0.88rem; line-height: 1.4; }
+    .filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    @media (max-width: 800px) { .filters { grid-template-columns: repeat(2, 1fr); } }
+    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: #0c1226; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); }
+    .kpi .val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; color: #fff; }
+    .chart { height: 320px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Student Digital Life — EDA & AI Predictor</h1>
+        <p>Powered by FastAPI, Plotly.js, and Hybrid Neural Network (`MLP + HistGradientBoosting`, R² = 0.686)</p>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('predictor', this)">AI Score & Risk Predictor</button>
+        <button class="tab-btn" onclick="switchTab('eda', this)">Interactive EDA Dashboard</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: AI PREDICTOR -->
+    <section id="predictor" class="section active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Student Habits & Profile Inputs</h2>
+          <div class="form-grid">
+            <div class="field"><label>Study Hours / Day <span id="v_study">4.5</span></label><input type="range" id="study_hours_per_day" min="0" max="12" step="0.1" value="4.5" oninput="sync('v_study', this.value)"></div>
+            <div class="field"><label>Smartphone Hours <span id="v_phone">5.0</span></label><input type="range" id="smartphone_usage_hours" min="0" max="14" step="0.1" value="5.0" oninput="sync('v_phone', this.value)"></div>
+            <div class="field"><label>Social Media Hours <span id="v_social">3.0</span></label><input type="range" id="social_media_hours" min="0" max="9" step="0.1" value="3.0" oninput="sync('v_social', this.value)"></div>
+            <div class="field"><label>Gaming Hours <span id="v_gaming">2.0</span></label><input type="range" id="gaming_hours" min="0" max="8" step="0.1" value="2.0" oninput="sync('v_gaming', this.value)"></div>
+            <div class="field"><label>Streaming Hours <span id="v_stream">1.5</span></label><input type="range" id="streaming_hours" min="0" max="6" step="0.1" value="1.5" oninput="sync('v_stream', this.value)"></div>
+            <div class="field"><label>Sleep Hours <span id="v_sleep">7.0</span></label><input type="range" id="sleep_hours" min="3.5" max="10" step="0.1" value="7.0" oninput="sync('v_sleep', this.value)"></div>
+            <div class="field"><label>Exercise Hours <span id="v_ex">1.2</span></label><input type="range" id="exercise_hours" min="0" max="4.5" step="0.1" value="1.2" oninput="sync('v_ex', this.value)"></div>
+            <div class="field"><label>Motivation (1–10) <span id="v_mot">6.0</span></label><input type="range" id="motivation_level" min="1" max="10" step="0.1" value="6.0" oninput="sync('v_mot', this.value)"></div>
+            <div class="field"><label>Attendance (%) <span id="v_att">85</span></label><input type="range" id="class_attendance_percent" min="45" max="100" step="1" value="85" oninput="sync('v_att', this.value)"></div>
+            <div class="field"><label>Assignments (%) <span id="v_asg">80</span></label><input type="range" id="assignment_completion_percent" min="30" max="100" step="1" value="80" oninput="sync('v_asg', this.value)"></div>
+            <div class="field"><label>Age</label><input type="number" id="age" min="17" max="25" value="21"></div>
+            <div class="field"><label>Caffeine (Cups/Day)</label><input type="number" id="caffeine_intake_cups" min="0" max="8" value="1"></div>
+            <div class="field"><label>Gender</label><select id="gender"><option>Female</option><option>Male</option></select></div>
+            <div class="field"><label>Known Mental Health (score input)</label><select id="mental_health_status"><option>Good</option><option selected>Average</option><option>Poor</option></select></div>
+            <div class="field"><label>Parent Education</label><select id="parent_education_level"><option>HighSchool</option><option selected>Bachelors</option><option>Masters</option><option>PhD</option></select></div>
+            <div class="field"><label>Internet Quality</label><select id="internet_quality"><option selected>Good</option><option>Average</option><option>Poor</option></select></div>
+            <div class="field"><label>Final Exam Score (for label estimate)</label><input type="number" id="final_exam_score" min="0" max="100" step="0.1" value="75"></div>
+          </div>
+          <button class="predict-btn" onclick="runPrediction()">Predict Final Exam Score</button>
+          <button class="predict-btn" onclick="runMentalHealthPrediction()">Estimate Dataset Mental-Health Label</button>
+          <p style="color: var(--muted); font-size: 0.8rem; line-height: 1.4; margin-top: 10px;">
+            Uses the entered exam score and other profile fields; it does not use the known mental-health selector.
+            This synthetic-data model is near chance and is not a screening or diagnostic tool.
+          </p>
+        </div>
+
+        <div class="card result-box">
+          <h2>Predicted Academic Outcome</h2>
+          <div id="score_val" class="score-big">--</div>
+          <div style="color: var(--muted); font-size: 0.85rem;">out of 100.0</div>
+          <div class="badges">
+            <span id="grade_badge" class="badge">Grade: --</span>
+            <span id="risk_badge" class="badge">Status: --</span>
+          </div>
+          <div class="tips">
+            <h3>Personalized Recommendations</h3>
+            <ul id="tips_list"><li>Adjust the sliders and click Predict to see results.</li></ul>
+          </div>
+          <div class="tips">
+            <h3>Predicted Synthetic Dataset Label</h3>
+            <p id="mental_health_result" role="status" aria-live="polite">Enter profile details and click the label estimate button.</p>
+            <p style="color: var(--muted); font-size: 0.8rem; line-height: 1.4; margin-top: 8px;">
+              Held-out accuracy was 44.9% (45.3% majority baseline); do not use this as a real mental-health assessment.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INTERACTIVE EDA -->
+    <section id="eda" class="section">
+      <div class="card">
+        <h2>Filter Dataset Subgroups (15,000 Unique Students)</h2>
+        <div class="filters">
+          <div class="field"><label>Gender</label><select id="f_gender" onchange="loadEDA()"><option>All</option><option>Male</option><option>Female</option></select></div>
+          <div class="field"><label>Mental Health</label><select id="f_mh" onchange="loadEDA()"><option>All</option><option>Good</option><option>Average</option><option>Poor</option></select></div>
+          <div class="field"><label>Parent Education</label><select id="f_edu" onchange="loadEDA()"><option>All</option><option>HighSchool</option><option>Bachelors</option><option>Masters</option><option>PhD</option></select></div>
+          <div class="field"><label>Internet Quality</label><select id="f_net" onchange="loadEDA()"><option>All</option><option>Good</option><option>Average</option><option>Poor</option></select></div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><div class="label">Students Selected</div><div id="k_count" class="val">--</div></div>
+          <div class="kpi"><div class="label">Mean Exam Score</div><div id="k_mean" class="val">--</div></div>
+          <div class="kpi"><div class="label">Median Exam Score</div><div id="k_median" class="val">--</div></div>
+          <div class="kpi"><div class="label">Study-Score Corr (r)</div><div id="k_corr" class="val">--</div></div>
+          <div class="kpi"><div class="label">100.0 Score Ceiling</div><div id="k_ceil" class="val">--</div></div>
+        </div>
+      </div>
+
+      <div class="grid-charts">
+        <div class="card"><div id="chart_hist" class="chart"></div></div>
+        <div class="card"><div id="chart_scatter" class="chart"></div></div>
+        <div class="card"><div id="chart_screen" class="chart"></div></div>
+        <div class="card"><div id="chart_mh" class="chart"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function sync(id, val) { document.getElementById(id).textContent = val; }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'eda') loadEDA();
+    }
+
+    async function runPrediction() {
+      const payload = {
+        age: +document.getElementById('age').value,
+        gender: document.getElementById('gender').value,
+        study_hours_per_day: +document.getElementById('study_hours_per_day').value,
+        smartphone_usage_hours: +document.getElementById('smartphone_usage_hours').value,
+        social_media_hours: +document.getElementById('social_media_hours').value,
+        gaming_hours: +document.getElementById('gaming_hours').value,
+        streaming_hours: +document.getElementById('streaming_hours').value,
+        sleep_hours: +document.getElementById('sleep_hours').value,
+        exercise_hours: +document.getElementById('exercise_hours').value,
+        class_attendance_percent: +document.getElementById('class_attendance_percent').value,
+        assignment_completion_percent: +document.getElementById('assignment_completion_percent').value,
+        caffeine_intake_cups: +document.getElementById('caffeine_intake_cups').value,
+        mental_health_status: document.getElementById('mental_health_status').value,
+        parent_education_level: document.getElementById('parent_education_level').value,
+        internet_quality: document.getElementById('internet_quality').value,
+        motivation_level: +document.getElementById('motivation_level').value
+      };
+      const res = await fetch('/api/predict', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      document.getElementById('score_val').textContent = data.predicted_score.toFixed(1);
+      document.getElementById('grade_badge').textContent = 'Grade: ' + data.grade_band;
+      const riskEl = document.getElementById('risk_badge');
+      riskEl.textContent = data.risk_status;
+      riskEl.className = 'badge ' + (data.predicted_score >= 50 ? 'pass' : 'risk');
+      document.getElementById('tips_list').innerHTML = data.tips.map(t => `<li>${t}</li>`).join('');
+    }
+
+    async function runMentalHealthPrediction() {
+      const result = document.getElementById('mental_health_result');
+      result.textContent = 'Estimating dataset label...';
+      const payload = {
+        age: +document.getElementById('age').value,
+        gender: document.getElementById('gender').value,
+        study_hours_per_day: +document.getElementById('study_hours_per_day').value,
+        smartphone_usage_hours: +document.getElementById('smartphone_usage_hours').value,
+        social_media_hours: +document.getElementById('social_media_hours').value,
+        gaming_hours: +document.getElementById('gaming_hours').value,
+        streaming_hours: +document.getElementById('streaming_hours').value,
+        sleep_hours: +document.getElementById('sleep_hours').value,
+        exercise_hours: +document.getElementById('exercise_hours').value,
+        class_attendance_percent: +document.getElementById('class_attendance_percent').value,
+        assignment_completion_percent: +document.getElementById('assignment_completion_percent').value,
+        caffeine_intake_cups: +document.getElementById('caffeine_intake_cups').value,
+        parent_education_level: document.getElementById('parent_education_level').value,
+        internet_quality: document.getElementById('internet_quality').value,
+        motivation_level: +document.getElementById('motivation_level').value,
+        final_exam_score: +document.getElementById('final_exam_score').value
+      };
+      try {
+        const res = await fetch('/api/predict/mental-health', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Request failed');
+        result.textContent = `${data.predicted_status}. ${data.notice}`;
+      } catch (error) {
+        result.textContent = `Prediction failed: ${error.message}`;
+      }
+    }
+
+    const baseLayout = {
+      paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: '#e6ecff', size: 12 }, margin: { t: 42, r: 16, b: 42, l: 48 }
+    };
+
+    async function loadEDA() {
+      const qs = new URLSearchParams({
+        gender: document.getElementById('f_gender').value,
+        mental_health_status: document.getElementById('f_mh').value,
+        parent_education_level: document.getElementById('f_edu').value,
+        internet_quality: document.getElementById('f_net').value
+      });
+      const res = await fetch('/api/eda?' + qs.toString());
+      const d = await res.json();
+
+      document.getElementById('k_count').textContent = d.kpis.count.toLocaleString();
+      document.getElementById('k_mean').textContent = d.kpis.mean_score;
+      document.getElementById('k_median').textContent = d.kpis.median_score;
+      document.getElementById('k_corr').textContent = d.kpis.study_corr;
+      document.getElementById('k_ceil').textContent = d.kpis.ceiling_pct + '%';
+
+      Plotly.newPlot('chart_hist', [{
+        x: d.scores, type: 'histogram', nbinsx: 25, marker: { color: '#5b8cff' }
+      }], { ...baseLayout, title: 'Exam Score Distribution', xaxis: { title: 'Score' }, yaxis: { title: 'Students' } }, { responsive: true });
+
+      Plotly.newPlot('chart_scatter', [{
+        x: d.scatter.x, y: d.scatter.y, mode: 'markers', type: 'scatter',
+        marker: { color: '#22d3ee', opacity: 0.45, size: 6 }, text: d.scatter.status
+      }], { ...baseLayout, title: 'Study Hours vs. Exam Score', xaxis: { title: 'Study Hours/Day' }, yaxis: { title: 'Exam Score' } }, { responsive: true });
+
+      Plotly.newPlot('chart_screen', [{
+        x: ['Smartphone', 'Social Media', 'Gaming', 'Streaming'],
+        y: [d.screen_means.smartphone_usage_hours, d.screen_means.social_media_hours, d.screen_means.gaming_hours, d.screen_means.streaming_hours],
+        type: 'bar', marker: { color: ['#5b8cff', '#8b5cf6', '#f59e0b', '#ef4444'] }
+      }], { ...baseLayout, title: 'Average Daily Screen Time (Hours)', yaxis: { title: 'Hours / Day' } }, { responsive: true });
+
+      Plotly.newPlot('chart_mh', [{
+        x: Object.keys(d.mh_means), y: Object.values(d.mh_means),
+        type: 'bar', marker: { color: ['#ef4444', '#f59e0b', '#22c55e'] }
+      }], { ...baseLayout, title: 'Mean Exam Score by Mental Health', yaxis: { title: 'Mean Score', range: [0, 100] } }, { responsive: true });
+    }
+
+    runPrediction();
+  </script>
+</body>
+</html>
