@@ -13,14 +13,17 @@ from sklearn.pipeline import Pipeline
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / 'student_digital_life.csv'
 MODEL_PATH = BASE_DIR / 'best_nn_model.joblib'
+RISK_MODEL_PATH = BASE_DIR / 'best_risk_classifier.joblib'
 MENTAL_HEALTH_MODEL_PATH = BASE_DIR / 'mental_health_classifier.joblib'
 TEMPLATE_PATH = BASE_DIR / 'templates' / 'index.html'
 
-app = FastAPI(title='Student Digital Life — EDA & AI Predictor', version='1.0.0')
+app = FastAPI(title='Student Digital Life — EDA & AI Predictor', version='1.1.0')
 
-# Load dataset (deduplicated) and trained Hybrid Neural Network pipeline once at startup
+# Load dataset (deduplicated) and trained models once at startup
 df_eda = pd.read_csv(DATA_PATH).drop_duplicates().reset_index(drop=True)
 model = joblib.load(MODEL_PATH)
+risk_model = joblib.load(RISK_MODEL_PATH)
+RISK_LABELS = ['At-Risk (<60)', 'On-Track (60–84)', 'High Achiever (85+)']
 
 
 class StudentInput(BaseModel):
@@ -119,6 +122,30 @@ def get_eda_data(
         .to_dict()
     )
 
+    mh_counts = (
+        filtered['mental_health_status']
+        .value_counts()
+        .reindex(['Good', 'Average', 'Poor'])
+        .dropna()
+        .astype(int)
+        .to_dict()
+    )
+
+    edu_order = ['HighSchool', 'Bachelors', 'Masters', 'PhD']
+    grouped_edu = (
+        filtered.groupby(['parent_education_level', 'gender'])['final_exam_score']
+        .mean()
+        .unstack()
+        .reindex(edu_order)
+        .round(2)
+        .fillna(0)
+    )
+    grouped_edu_data = {
+        'levels': [lvl for lvl in edu_order if lvl in grouped_edu.index],
+        'Female': grouped_edu['Female'].tolist() if 'Female' in grouped_edu.columns else [],
+        'Male': grouped_edu['Male'].tolist() if 'Male' in grouped_edu.columns else [],
+    }
+
     return {
         'kpis': {
             'count': int(len(filtered)),
@@ -135,6 +162,8 @@ def get_eda_data(
         },
         'screen_means': screen_means,
         'mh_means': mh_means,
+        'mh_counts': mh_counts,
+        'grouped_edu': grouped_edu_data,
     }
 
 
@@ -145,11 +174,22 @@ def predict_score(student: StudentInput):
     grade = classify_grade(pred)
     risk = 'Pass (>= 50)' if pred >= 50.0 else 'At-Risk (< 50)'
 
+    probs = risk_model.predict_proba(row)[0]
+    tier_idx = int(np.argmax(probs))
+    risk_tier = RISK_LABELS[tier_idx]
+    risk_confidence = round(float(probs[tier_idx]) * 100, 1)
+
+    total_screen = (
+        student.smartphone_usage_hours
+        + student.social_media_hours
+        + student.gaming_hours
+        + student.streaming_hours
+    )
     tips = []
     if student.study_hours_per_day < 4.0:
         tips.append('Increase daily study time toward 4.5–6 hours (strongest driver, r = 0.64).')
-    if student.smartphone_usage_hours > 6.5:
-        tips.append('Reduce daily smartphone usage below 6 hours to curb distraction.')
+    if student.smartphone_usage_hours > 6.5 or total_screen > 10.0:
+        tips.append(f'Total screen time is {total_screen:.1f}h/day — cut non-study screen time below 10h to reduce distraction.')
     if student.sleep_hours < 6.5:
         tips.append('Aim for 7+ hours of sleep for better focus and retention.')
     if student.assignment_completion_percent < 75:
@@ -161,6 +201,8 @@ def predict_score(student: StudentInput):
         'predicted_score': round(pred, 2),
         'grade_band': grade,
         'risk_status': risk,
+        'risk_tier': risk_tier,
+        'risk_confidence': risk_confidence,
         'tips': tips,
     }
 
